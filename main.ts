@@ -1,69 +1,65 @@
-// news-image-20261203 v3 — "THE DAY IN THE WORLD" (Thursday 3 December 2026).
-// Node 22, standard library only. The entry image is entry-v3.png beside
-// this file's parent directory; the program copies it byte for byte to
-// /output/entry.png (or to MAKEFUN_OUTPUT_DIR when that is set, which stands
-// in for /output outside the grader). No network, no randomness, no time:
-// two runs write identical bytes. The picture is a whole PNG, 1024 by 1024
-// pixels, under 1 MiB, so it passes the gate's limits (checked below and
-// reported on stderr). This is the v3 redesign ("RED ALERT" — a light
-// newsprint broadsheet, crimson accent), leading with fresh 3 Dec news:
-// the Bitcoin crash, Huang in the Senate, the Kyiv mall strike and the
-// AI-encryption warning. It replaces the v2 "Midnight & Gold" entry.
+// news-image-20261203 — entry runner
+// Copies the finished 1024x1024 news image to the scoring output
+// directory, byte for byte, then sanity-checks the result.
+// Standard library only; no network, no randomness, no clock use,
+// so repeated runs always produce identical bytes.
 
-import { copyFileSync, existsSync, fstatSync, openSync, readSync, closeSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-// In this workdir the image sits beside the v3 folder as entry-v3.png.
-// When v3 is promoted to the repo root for submit, the image is renamed to
-// entry.png beside main.ts — so resolve the promoted name first if the v3
-// name is absent, and the same program works in both layouts.
-const SRC = existsSync(new URL('../entry-v3.png', import.meta.url))
-  ? new URL('../entry-v3.png', import.meta.url)
-  : new URL('./entry.png', import.meta.url);
+const HERE = dirname(fileURLToPath(import.meta.url));
+const SOURCE = join(HERE, "entry.png");
+const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR || "/output";
+const TARGET = join(OUT_DIR, "entry.png");
 
-copyFileSync(SRC, join(OUT_DIR, 'entry.png'));
+const MAX_BYTES = 1_048_576;
+const MAX_SIDE = 1024;
 
-// The copy must be exact: a short or truncated destination would only
-// surface as a gate failure, so compare byte sizes and fail loudly here.
-const srcSize = statSync(SRC).size;
-const dstSize = statSync(join(OUT_DIR, 'entry.png')).size;
-if (dstSize !== srcSize) {
-  console.error(`main.ts: copied entry-v3.png, but the destination is ${dstSize.toLocaleString('en-US')} bytes, not the source's ${srcSize.toLocaleString('en-US')}`);
-  process.exit(1);
+const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+const JPG_MAGIC = [0xff, 0xd8, 0xff];
+
+function startsWith(bytes, magic) {
+  return magic.every((byte, i) => bytes[i] === byte);
 }
 
-// Gate limits (competition.yaml): at most 1 MiB, at most 1024 by 1024 pixels,
-// and a whole PNG or JPEG readable from its first bytes. Anything past a limit
-// is listed on stderr so a local run shows it before the submit.
-for (const line of gateRefusals(SRC)) console.error(line);
-
-/** Every gate limit the picture at `file` is past, one line each; none when within them. */
-function gateRefusals(file: URL): string[] {
-  const fd = openSync(file, 'r');
-  let bytes: number;
-  let head: Buffer;
-  try {
-    bytes = fstatSync(fd).size;
-    head = Buffer.alloc(Math.min(bytes, 4 * 1024 * 1024));
-    head = head.subarray(0, readSync(fd, head, 0, head.length, 0));
-  } finally {
-    closeSync(fd);
+function gateWarnings(bytes) {
+  const problems = [];
+  if (bytes.length > MAX_BYTES) {
+    problems.push(`image is ${bytes.length} bytes, over the ${MAX_BYTES} byte limit`);
   }
-  const found: string[] = [];
-  const size = pngSize(head);
-  if (bytes > 1048576) found.push(`picture cap: entry-v3.png is ${bytes.toLocaleString('en-US')} bytes (max 1,048,576)`);
-  if (size === null) found.push('picture: entry-v3.png is neither a PNG nor a JPEG whose size can be read');
-  else if (size.width > 1024 || size.height > 1024) found.push(`picture cap: entry-v3.png is ${size.width}x${size.height} pixels (max 1024x1024)`);
-  if (found.length === 0) return [];
-  return ['main.ts: copied entry-v3.png, but the gate refuses it:', ...found.map((l) => `  ${l}`)];
+  if (startsWith(bytes, PNG_MAGIC)) {
+    if (bytes.length < 24) {
+      problems.push("PNG file is too short to hold an IHDR chunk");
+    } else {
+      const wide = bytes.readUInt32BE(16);
+      const tall = bytes.readUInt32BE(20);
+      if (wide > MAX_SIDE) problems.push(`image is ${wide}px wide, over the ${MAX_SIDE}px limit`);
+      if (tall > MAX_SIDE) problems.push(`image is ${tall}px tall, over the ${MAX_SIDE}px limit`);
+    }
+  } else if (startsWith(bytes, JPG_MAGIC)) {
+    // JPEG recognised by its leading bytes. Dimensions are not decoded
+    // for JPEG here; the PNG branch above is the one this entry uses.
+  } else {
+    problems.push("image is neither a recognisable PNG nor a recognisable JPEG");
+  }
+  return problems;
 }
 
-/** Width and height from a PNG's IHDR, or null when the bytes are not a PNG. */
-function pngSize(b: Uint8Array): { width: number; height: number } | null {
-  const png = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-  if (b.length < 24 || !png.every((v, i) => b[i] === v)) return null;
-  if (String.fromCharCode(...b.subarray(12, 16)) !== 'IHDR') return null;
-  const u32 = (at: number): number => ((b[at]! << 24) | (b[at + 1]! << 16) | (b[at + 2]! << 8) | b[at + 3]!) >>> 0;
-  return { width: u32(16), height: u32(20) };
+function main() {
+  const bytes = readFileSync(SOURCE);
+  mkdirSync(OUT_DIR, { recursive: true });
+  copyFileSync(SOURCE, TARGET);
+
+  const copied = statSync(TARGET).size;
+  if (copied !== bytes.length) {
+    console.error(`copy failed: wrote ${copied} bytes, expected ${bytes.length}`);
+    process.exit(1);
+  }
+
+  for (const warning of gateWarnings(bytes)) {
+    console.error(`gate warning: ${warning}`);
+  }
 }
+
+main();
