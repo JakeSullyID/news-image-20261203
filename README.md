@@ -6,15 +6,17 @@
 
 An entry for the [make.fun news-image-20261203 bounty](https://make.fun/bounty/news-image-20261203): one image summing up the world's news of Thursday 3 December 2026.
 
-## The image
+## The image (v3 — "RED ALERT")
 
-A single 1024×1024 picture built on one idea — the day in two poles:
+A light newsprint broadsheet, crimson accent — a redesign leading with the freshest 3 December news, not the 1 December stories:
 
-- **FAREWELL** (black): the world said goodbye to two legends on the same day, 1 December — Warren Buffett, the "Oracle of Omaha," dies at 96, and Michael Caine, Oscar-winning screen legend, dies at 93.
-- **POWER** (navy): the world looked up — the Pentagon confirms China tested an anti-satellite weapon in orbit, Kim Jong Un in Beijing for a first state visit since 1982, Nvidia's chief back on Capitol Hill over AI chips reaching China, and Germany's €6.7bn space defence package.
-- **ALSO TODAY**: Bitcoin slips below $60,000 ($59,155, 3 Dec morning) and Israel demolishes six West Bank settler outposts.
+- **MARKETS**: Bitcoin crashes to $52,000 — falls nearly 14% in a single day after an AI warning rattles encryption; crypto market sinks below $2 trillion.
+- **WASHINGTON**: Nvidia chief grilled in Senate — Huang denies Nvidia sold restricted chips to China; senators to subpoena Lutnick if he skips 17 Dec.
+- **UKRAINE**: Russian strike hits Kyiv mall, at least four killed — third straight day of attacks on the capital.
+- **TECHNOLOGY**: Big Tech warns: AI advances threaten encryption — "Do not ignore this" (Cloudflare chief).
+- **ALSO TODAY**: India approves bill to expand parliament (~850 seats, not yet law); US jobless claims fall to 181,000 (lowest since 1969); Eisenkot back on track to oust Netanyahu; Salvadoran troops secure sites in Haiti; Senate unanimously passes Epstein files bill (2 Dec); Trump clears Syria for US military aid (2 Dec).
 
-Every headline, name, number and date in the image was verified against a dated original source (Berkshire Hathaway's press release, the Reuters wire, the Pentagon confirmation, CoinGecko). The audit covered 20 items, all pass. No fact in the image is invented.
+Every headline, name, number and date in the image was verified against a dated original source (Reuters, AP, CNN, CoinDesk, NYT). The audit covered 17 items, all pass. No fact in the image is invented.
 
 ## How it runs
 
@@ -27,5 +29,5 @@ mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
 ## Files
 
 - `main.ts` — the program (copies `entry.png` to the output directory)
-- `entry.png` — the image (1024×1024, ~508 KB)
+- `entry.png` — the image (1024×1024, ~231 KB)
 - `LICENSE` — MIT
