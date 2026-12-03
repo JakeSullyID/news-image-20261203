@@ -6,13 +6,22 @@
 // bytes. The picture is a whole PNG, 1024 by 1024 pixels, under 1 MiB, so it
 // passes the gate's limits (checked below and reported on stderr).
 
-import { copyFileSync, fstatSync, openSync, readSync, closeSync } from 'node:fs';
+import { copyFileSync, fstatSync, openSync, readSync, closeSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 
 const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 const SRC = new URL('./entry.png', import.meta.url);
 
 copyFileSync(SRC, join(OUT_DIR, 'entry.png'));
+
+// The copy must be exact: a short or truncated destination would only
+// surface as a gate failure, so compare byte sizes and fail loudly here.
+const srcSize = statSync(SRC).size;
+const dstSize = statSync(join(OUT_DIR, 'entry.png')).size;
+if (dstSize !== srcSize) {
+  console.error(`main.ts: copied entry.png, but the destination is ${dstSize.toLocaleString('en-US')} bytes, not the source's ${srcSize.toLocaleString('en-US')}`);
+  process.exit(1);
+}
 
 // Gate limits (competition.yaml): at most 1 MiB, at most 1024 by 1024 pixels,
 // and a whole PNG or JPEG readable from its first bytes. Anything past a limit
