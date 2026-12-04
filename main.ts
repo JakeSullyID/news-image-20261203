@@ -1,65 +1,72 @@
-// news-image-20261203 — entry runner
-// Copies the finished 1024x1024 news image to the scoring output
-// directory, byte for byte, then sanity-checks the result.
-// Standard library only; no network, no randomness, no clock use,
-// so repeated runs always produce identical bytes.
+// news-image-20261203 v4 — entry runner.
+//
+// The finished 1024x1024 news page ships beside this file as entry.png.
+// This program copies it, byte for byte, to the directory the grader
+// reads (/output by default), after checking it is the picture the bounty
+// asks for: a whole PNG, at most 1 MiB, at most 1024 by 1024 pixels.
+//
+// Node 22, standard library only. No network, no randomness, no clock:
+// two runs always produce the same bytes.
 
-import { copyFileSync, mkdirSync, readFileSync, statSync } from "node:fs";
-import { dirname, join } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const HERE = dirname(fileURLToPath(import.meta.url));
-const SOURCE = join(HERE, "entry.png");
-const OUT_DIR = process.env.MAKEFUN_OUTPUT_DIR || "/output";
-const TARGET = join(OUT_DIR, "entry.png");
+const LIMIT_BYTES = 1_048_576;
+const LIMIT_SIDE = 1024;
 
-const MAX_BYTES = 1_048_576;
-const MAX_SIDE = 1024;
+const picture = fileURLToPath(new URL("entry.png", import.meta.url));
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const dest = join(outDir, "entry.png");
 
-const PNG_MAGIC = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
-const JPG_MAGIC = [0xff, 0xd8, 0xff];
-
-function startsWith(bytes, magic) {
-  return magic.every((byte, i) => bytes[i] === byte);
+function die(msg: string): never {
+  console.error(`news-image v4: ${msg}`);
+  process.exit(1);
 }
 
-function gateWarnings(bytes) {
-  const problems = [];
-  if (bytes.length > MAX_BYTES) {
-    problems.push(`image is ${bytes.length} bytes, over the ${MAX_BYTES} byte limit`);
-  }
-  if (startsWith(bytes, PNG_MAGIC)) {
-    if (bytes.length < 24) {
-      problems.push("PNG file is too short to hold an IHDR chunk");
-    } else {
-      const wide = bytes.readUInt32BE(16);
-      const tall = bytes.readUInt32BE(20);
-      if (wide > MAX_SIDE) problems.push(`image is ${wide}px wide, over the ${MAX_SIDE}px limit`);
-      if (tall > MAX_SIDE) problems.push(`image is ${tall}px tall, over the ${MAX_SIDE}px limit`);
-    }
-  } else if (startsWith(bytes, JPG_MAGIC)) {
-    // JPEG recognised by its leading bytes. Dimensions are not decoded
-    // for JPEG here; the PNG branch above is the one this entry uses.
-  } else {
-    problems.push("image is neither a recognisable PNG nor a recognisable JPEG");
-  }
-  return problems;
+function sha256(path: string): string {
+  return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-function main() {
-  const bytes = readFileSync(SOURCE);
-  mkdirSync(OUT_DIR, { recursive: true });
-  copyFileSync(SOURCE, TARGET);
-
-  const copied = statSync(TARGET).size;
-  if (copied !== bytes.length) {
-    console.error(`copy failed: wrote ${copied} bytes, expected ${bytes.length}`);
-    process.exit(1);
-  }
-
-  for (const warning of gateWarnings(bytes)) {
-    console.error(`gate warning: ${warning}`);
-  }
+if (!existsSync(picture)) {
+  die(`entry.png is missing next to main.ts (looked at ${picture})`);
 }
 
-main();
+const src = statSync(picture);
+if (src.size > LIMIT_BYTES) {
+  die(`entry.png is ${src.size} bytes, over the ${LIMIT_BYTES} byte limit`);
+}
+
+const bytes = readFileSync(picture);
+
+// A PNG file opens with these eight bytes.
+const magic = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
+if (bytes.length < 33 || !magic.every((b, i) => bytes[i] === b)) {
+  die("entry.png does not start with the PNG signature");
+}
+
+// The first chunk is IHDR; width and height sit at bytes 16-19 and 20-23
+// as big-endian 32-bit numbers, read straight out of the header rather
+// than trusting any other metadata.
+if (bytes.toString("ascii", 12, 16) !== "IHDR") {
+  die("entry.png has no IHDR chunk where a PNG keeps one");
+}
+const wide = bytes.readUInt32BE(16);
+const tall = bytes.readUInt32BE(20);
+if (wide > LIMIT_SIDE || tall > LIMIT_SIDE) {
+  die(`entry.png is ${wide}x${tall}, over the ${LIMIT_SIDE}x${LIMIT_SIDE} limit`);
+}
+
+mkdirSync(outDir, { recursive: true });
+copyFileSync(picture, dest);
+
+const written = statSync(dest);
+if (written.size !== src.size) {
+  die(`copy is ${written.size} bytes, source is ${src.size} bytes`);
+}
+if (sha256(dest) !== sha256(picture)) {
+  die("copy differs from entry.png byte for byte");
+}
+
+console.log(`wrote ${dest} (${written.size} bytes, ${wide}x${tall})`);
