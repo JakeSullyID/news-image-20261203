@@ -1,24 +1,15 @@
-# news-image-20261203 — RED ALERT: 3 December 2026 in one image
+# news-image-20261203 — THE WORLD IN ONE DAY: 3 December 2026 in one image
 
-[![News Image](https://make.fun/badge/news-image-20261203.svg)](https://make.fun/bounty/news-image-20261203)
-[![Rank](https://make.fun/badge/news-image-20261203/JakeSullyID/news-image-20261203/rank.svg)](https://make.fun/bounty/news-image-20261203/leaderboard)
-[![Reward](https://make.fun/badge/news-image-20261203/JakeSullyID/news-image-20261203/reward.svg)](https://make.fun/bounty/news-image-20261203)
+[![Sum up 3 December's world news in one image](https://make.fun/badge/news-image-20261203.svg)](https://make.fun/c/news-image-20261203)
+[![Rank](https://make.fun/badge/news-image-20261203/JakeSullyID/news-image-20261203/rank.svg)](https://make.fun/c/news-image-20261203)
+[![Reward](https://make.fun/badge/news-image-20261203/JakeSullyID/news-image-20261203/reward.svg)](https://make.fun/c/news-image-20261203)
 
-## What this is
+A dense one-day newspaper infographic: a dark navy masthead, a strip of six
+big numbers, a Kyiv hero scene, nine story cards with drawn illustrations, a
+world map with an "also on" list, and a footer naming every source. It covers
+Thursday 3 December 2026 in 22 sourced stories. The leads are Bitcoin crashing to
+$52,000, the AI-encryption warning from Washington and Big Tech, Huang grilled
+in the Senate, and the Russian strike on a Kyiv shopping mall. Every story
+carries its true date and every figure traces to a published source.
 
-This entry squeezes a whole day of world news into a single 1024 by 1024 picture, built around a bold red-alert front page.
-The lead stories are Bitcoin sliding to $52,000, a stark warning that AI could break today's encryption, the Nvidia chief's
-testimony before the Senate, and the strike on a Kyiv shopping mall — every item dated 3 December 2026, with nothing invented and every figure traceable to a published source.
-
-## Run it
-
-```sh
-node main.ts
-```
-
-The program copies `entry.png` to `/output/entry.png` (or to `$MAKEFUN_OUTPUT_DIR/entry.png` when that variable is set),
-then checks the copy's size and the image gates and reports any problem on stderr.
-
-## License
-
-Released under the MIT license — see the `LICENSE` file.
+Bounty: https://make.fun/c/news-image-20261203
