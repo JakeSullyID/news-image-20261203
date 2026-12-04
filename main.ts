@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const LIMIT_BYTES = 1_048_576;
 const LIMIT_SIDE = 1024;
 
-const picture = fileURLToPath(new URL("entry.png", import.meta.url));
+const sourcePng = fileURLToPath(new URL("entry.png", import.meta.url));
 const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
 const dest = join(outDir, "entry.png");
 
@@ -29,18 +29,18 @@ function sha256(path: string): string {
   return createHash("sha256").update(readFileSync(path)).digest("hex");
 }
 
-if (!existsSync(picture)) {
-  die(`entry.png is missing next to main.ts (looked at ${picture})`);
+if (!existsSync(sourcePng)) {
+  die(`entry.png is missing next to main.ts (looked at ${sourcePng})`);
 }
 
-const src = statSync(picture);
-if (src.size > LIMIT_BYTES) {
-  die(`entry.png is ${src.size} bytes, over the ${LIMIT_BYTES} byte limit`);
+const sourceStat = statSync(sourcePng);
+if (sourceStat.size > LIMIT_BYTES) {
+  die(`entry.png is ${sourceStat.size} bytes, over the ${LIMIT_BYTES} byte limit`);
 }
 
-const bytes = readFileSync(picture);
+const bytes = readFileSync(sourcePng);
 
-// A PNG file opens with these eight bytes.
+// Every PNG starts with this eight-byte signature.
 const magic = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a];
 if (bytes.length < 33 || !magic.every((b, i) => bytes[i] === b)) {
   die("entry.png does not start with the PNG signature");
@@ -59,13 +59,13 @@ if (wide > LIMIT_SIDE || tall > LIMIT_SIDE) {
 }
 
 mkdirSync(outDir, { recursive: true });
-copyFileSync(picture, dest);
+copyFileSync(sourcePng, dest);
 
 const written = statSync(dest);
-if (written.size !== src.size) {
-  die(`copy is ${written.size} bytes, source is ${src.size} bytes`);
+if (written.size !== sourceStat.size) {
+  die(`copy is ${written.size} bytes, source is ${sourceStat.size} bytes`);
 }
-if (sha256(dest) !== sha256(picture)) {
+if (sha256(dest) !== sha256(sourcePng)) {
   die("copy differs from entry.png byte for byte");
 }
 
